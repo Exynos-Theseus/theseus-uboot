@@ -185,7 +185,7 @@ static int pmic_init_max8997(void)
 	ret |= pmic_reg_write(dev, MAX8997_REG_LDO16CTRL, val);
 
 	/* LDO17 VTF: 2.8V */
-	val = max8997_reg_ldo(2800000) | DIS_LDO;	/* OFF */
+	val = max8997_reg_ldo(2800000) | EN_LDO;
 	ret |= pmic_reg_write(dev, MAX8997_REG_LDO17CTRL, val);
 
 	/* LDO18 TOUCH_LED 3.3V */
