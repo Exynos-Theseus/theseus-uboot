@@ -609,7 +609,13 @@
 					  | (CLK_EN << BIT_PERIL_CLK_SLIMBUS)))
 #define CLK_GATE_IP_PERIR_VAL		(CLK_GATE_IP_PERIR_ALL_DIS \
 					| ~((CLK_EN << BIT_PERIR_CLK_KEYIF)))
-#define CLK_GATE_BLOCK_VAL		CLK_GATE_BLOCK_ALL_DIS
+#define CLK_GATE_BLOCK_VAL		(CLK_GATE_BLOCK_ALL_DIS \
+					  | (CLK_EN << BIT_BLOCK_CLK_LCD0)\
+					  | (CLK_EN << BIT_BLOCK_CLK_MFC)\
+					  | (CLK_EN << BIT_BLOCK_CLK_TV)\
+					  | (CLK_EN << BIT_BLOCK_CLK_CAM)\
+					  | (CLK_EN << BIT_BLOCK_CLK_LCD1)\
+					  | (CLK_EN << BIT_BLOCK_CLK_G3D))
 
 /* PS_HOLD: Data Hight, Output En */
 #define BIT_DAT				8
