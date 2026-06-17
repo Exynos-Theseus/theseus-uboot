@@ -68,6 +68,8 @@
 	"initrd_high=0x46000000\0" \
 	"ramdisk_addr_r=0x46000000\0" \
 	"initrdaddr=0x46000000\0" \
+	"preboot=part start mmc 0 UMS ums_start; part size mmc 0 UMS ums_size; blkmap create ums; blkmap map ums 0 0x${ums_size} linear mmc 0 0x${ums_start}\0" \
+	"scan_emmc_for_extlinux=if test -e blkmap 0:1 /extlinux/extlinux.conf; then sysboot blkmap 0:1 any ${scriptaddr} /extlinux/extlinux.conf; fi\0" \
 	BOOTENV \
 	"bootk=" \
 		"run loaduimage;" \
