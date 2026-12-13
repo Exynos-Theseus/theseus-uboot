@@ -59,6 +59,20 @@ static int ab_control_default(struct bootloader_control *abc)
 	memset(abc->reserved0, 0, sizeof(abc->reserved0));
 	for (i = 0; i < abc->nb_slot; ++i)
 		abc->slot_info[i] = metadata;
+#if CONFIG_IS_ENABLED(THESEUS_AB_DEFAULT_A_ONLY)
+	/*
+	 * Exynos Theseus: like AOSP's libboot_control, a fresh (or corrupt)
+	 * boot control block makes only slot a bootable.  On a first install
+	 * slot b is empty; with both slots bootable, slot a running out of
+	 * tries would hand the boot to that empty slot.
+	 */
+	abc->slot_info[0].priority = 7;
+	for (i = 1; i < abc->nb_slot; ++i) {
+		abc->slot_info[i].priority = 0;
+		abc->slot_info[i].tries_remaining = 0;
+		abc->slot_info[i].successful_boot = 0;
+	}
+#endif
 
 	memset(abc->reserved1, 0, sizeof(abc->reserved1));
 	abc->crc32_le = ab_control_compute_crc(abc);

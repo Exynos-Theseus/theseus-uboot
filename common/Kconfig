@@ -1039,6 +1039,15 @@ config ANDROID_AB_BACKUP_OFFSET
 	  at offset 0) fails its checksum. The offset is in bytes and must be
 	  multiple of the block size.
 
+config THESEUS_AB_DEFAULT_A_ONLY
+	bool "Exynos Theseus: default A/B metadata makes only slot a bootable"
+	depends on ANDROID_AB
+	help
+	  When the boot control block in misc is blank or corrupt, initialize
+	  it like AOSP's libboot_control: slot a priority 7 with 7 tries, every
+	  other slot priority 0 with 0 tries (unbootable), instead of both
+	  slots at priority 15.  A first install leaves slot b empty.
+
 endmenu
 
 menu "Blob list"
