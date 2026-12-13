@@ -9,4 +9,13 @@ config SYS_VENDOR
 config SYS_CONFIG_NAME
 	default "trats"
 
+config THESEUS_I9100
+	bool "Exynos Theseus: Galaxy S II (GT-I9100) chain-loaded by the SBL"
+	help
+	  Build the Trats board as the Exynos Theseus U-Boot for the Samsung
+	  Galaxy S II (GT-I9100).  Samsung's SBL loads it from the KERNEL
+	  partition at 0x40008000 and enters it like a Linux zImage.  The
+	  default environment only boots from the microSD card (mmc1) and
+	  carries no variable that writes to the internal eMMC.
+
 endif

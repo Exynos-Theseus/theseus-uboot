@@ -10,9 +10,18 @@
 #define __CONFIG_TRATS_H
 
 #include <configs/exynos4-common.h>
+#ifdef CONFIG_THESEUS_I9100
+/*
+ * Exynos Theseus (GT-I9100): boot only from the microSD card (mmc1).  The
+ * internal eMMC (mmc0) is never scanned by distro boot.
+ */
+#define BOOT_TARGET_DEVICES(func) \
+	func(MMC, mmc, 1)
+#else
 #define BOOT_TARGET_DEVICES(func) \
 	func(MMC, mmc, 1) \
 	func(MMC, mmc, 0)
+#endif
 #include <config_distro_bootcmd.h>
 
 #ifndef CONFIG_SYS_L2CACHE_OFF
@@ -24,6 +33,27 @@
 #define PHYS_SDRAM_1			CFG_SYS_SDRAM_BASE
 #define SDRAM_BANK_SIZE			(256 << 20)	/* 256 MB */
 
+#ifdef CONFIG_THESEUS_I9100
+/*
+ * Exynos Theseus (GT-I9100): minimal default environment.
+ *
+ * The Tizen/Trats environment carries variables that write to the internal
+ * eMMC (a GPT layout for "gpt write", DFU targets, "updatebackup" writing
+ * boot partition 1, "spl_export" using ext4write, ...).  The GT-I9100's
+ * eMMC has a firmware bug that can brick it, and its stock partitions must
+ * never be modified, so only what booting from the microSD card needs is
+ * kept: the load addresses and the distro boot environment (BOOTENV).
+ */
+#define CFG_EXTRA_ENV_SETTINGS \
+	"kernel_addr_r=0x42000000\0" \
+	"fdt_addr_r=0x44000000\0" \
+	"scriptaddr=0x43000000\0" \
+	"pxefile_addr_r=0x45000000\0" \
+	"ramdisk_addr_r=0x46000000\0" \
+	"initrd_high=0x46000000\0" \
+	BOOTENV
+
+#else /* !CONFIG_THESEUS_I9100 */
 /* Tizen - partitions definitions */
 #define PARTS_CSA		"csa-mmc"
 #define PARTS_BOOT		"boot"
@@ -136,6 +166,8 @@
 		   "setenv spl_addr_tmp;\0" \
 	ENV_ITB \
 	"fdtaddr=40800000\0" \
+
+#endif /* CONFIG_THESEUS_I9100 */
 
 /* Falcon mode definitions */
 
