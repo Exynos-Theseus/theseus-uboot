@@ -159,6 +159,40 @@ static int scan_vendor_boot_part(struct udevice *blk, struct android_priv *priv)
 	return 0;
 }
 
+/*
+ * Exynos Theseus: is a boot image installed in boot_a or boot_b?  Read-only:
+ * one block from the start of each partition.  Until one of them carries the
+ * Android boot image magic, misc is not trusted to be Android's (a freshly
+ * repartitioned eMMC still holds old data there), so nothing may be written.
+ */
+static bool theseus_any_boot_image(struct udevice *blk)
+{
+	static const char *const names[] = {
+		BOOT_PART_NAME "_a", BOOT_PART_NAME "_b",
+	};
+	struct blk_desc *desc = dev_get_uclass_plat(blk);
+	struct disk_partition part;
+	bool found = false;
+	char *buf;
+	int i;
+
+	buf = malloc(desc->blksz);
+	if (!buf)
+		return false;
+	for (i = 0; i < ARRAY_SIZE(names) && !found; i++) {
+		if (part_get_info_by_name(desc, names[i], &part) < 0)
+			continue;
+		if (part.size < 1)
+			continue;
+		if (blk_read(blk, part.start, 1, buf) != 1)
+			continue;
+		found = is_android_boot_image_header(buf);
+	}
+	free(buf);
+
+	return found;
+}
+
 static int android_read_slot_from_bcb(struct bootflow *bflow, bool decrement)
 {
 	struct blk_desc *desc = dev_get_uclass_plat(bflow->blk);
@@ -227,6 +261,15 @@ static int android_read_bootflow(struct udevice *dev, struct bootflow *bflow)
 	ret = part_get_info_by_name(desc, BCB_PART_NAME, &misc);
 	if (ret < 0)
 		return log_msg_ret("part", ret);
+
+	/*
+	 * Exynos Theseus: no boot image in boot_a or boot_b, no Android here.
+	 * Stop before the BCB and the A/B metadata are touched, so that
+	 * ab_select_slot() cannot write misc.
+	 */
+	if (CONFIG_IS_ENABLED(THESEUS_AB_REQUIRE_BOOT_MAGIC) &&
+	    !theseus_any_boot_image(bflow->blk))
+		return log_msg_ret("theseus boot image", -ENOENT);
 
 	ret = bcb_find_partition_and_load("mmc", desc->devnum, BCB_PART_NAME);
 	if (ret < 0)

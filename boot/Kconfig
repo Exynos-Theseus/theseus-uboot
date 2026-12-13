@@ -588,6 +588,18 @@ config THESEUS_ANDROID_BOOT_MODES
 	  Decided in RAM only; nothing is written.  The board provides both
 	  functions.
 
+config THESEUS_AB_REQUIRE_BOOT_MAGIC
+	bool "Exynos Theseus: no A/B metadata write without an installed boot image"
+	depends on BOOTMETH_ANDROID && ANDROID_AB
+	help
+	  Before bootmeth_android reads the BCB and lets ab_select_slot()
+	  initialize or update the A/B metadata in misc, require that boot_a
+	  or boot_b starts with the Android boot image magic ("ANDROID!").
+	  Otherwise there is no Android on the device and it is skipped
+	  without a single write.  A freshly repartitioned eMMC still holds
+	  old data in boot_a and misc until the boot images are flashed, and
+	  that data must not be mistaken for a boot control block.
+
 config BOOTMETH_CROS
 	bool "Bootdev support for Chromium OS"
 	depends on X86 || ARM || SANDBOX
