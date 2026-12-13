@@ -1,2 +1,19 @@
 config MISC_COMMON
 	bool
+
+config THESEUS_SBL_PARAMS
+	bool "Exynos Theseus: record what Samsung's boot loader hands over"
+	depends on ARCH_EXYNOS4
+	select OF_BOARD_SETUP
+	help
+	  Samsung's second-stage boot loader (SBL, or sboot on later phones)
+	  starts U-Boot like a Linux zImage: r0 = 0, r1 = machine type,
+	  r2 = ATAG list.  The boot loader chooses recovery and charger boots
+	  before U-Boot runs and passes that choice on in these parameters.
+
+	  Save r0-r3 before anything else runs (save_boot_params, in
+	  U-Boot's own .data), and let the board record what it needs from
+	  them and add it to /chosen of the device tree handed to the OS in
+	  ft_board_setup().  Nothing outside U-Boot's own memory and the
+	  in-RAM device tree is written.  The board code provides
+	  ft_board_setup().
