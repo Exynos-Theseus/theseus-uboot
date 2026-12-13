@@ -162,7 +162,7 @@ static int do_read(struct cmd_tbl *cmdtp, int flag, int argc,
 	return CMD_RET_SUCCESS;
 }
 
-static int do_write(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_write(struct cmd_tbl *cmdtp, int flag, int argc,
 		    char *const argv[])
 {
 	struct udevice *dev;
@@ -202,7 +202,9 @@ static struct cmd_tbl subcmd[] = {
 	U_BOOT_CMD_MKENT(list, 1, 1, do_list, "", ""),
 	U_BOOT_CMD_MKENT(dump, 1, 1, do_dump, "", ""),
 	U_BOOT_CMD_MKENT(read, 2, 1, do_read, "", ""),
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	U_BOOT_CMD_MKENT(write, 3, 1, do_write, "", ""),
+#endif
 };
 
 static int do_pmic(struct cmd_tbl *cmdtp, int flag, int argc,
@@ -226,5 +228,7 @@ U_BOOT_CMD(pmic, CONFIG_SYS_MAXARGS, 1, do_pmic,
 	"pmic dev [name]    - show or [set] operating PMIC device\n"
 	"pmic dump          - dump registers\n"
 	"pmic read <reg>    - read byte of 'reg' register\n"
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	"pmic write <reg> <byte> - write 'byte' byte to 'reg' register\n"
+#endif
 );
