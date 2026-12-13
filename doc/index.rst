@@ -98,6 +98,17 @@ Android-specific features available in U-Boot.
 
    android/index
 
+Exynos Theseus
+--------------
+
+U-Boot for Samsung Exynos 4 phones chain-loaded by Samsung's boot loader,
+with no write path to their storage.
+
+.. toctree::
+   :maxdepth: 2
+
+   theseus/index
+
 Chromium OS-specific doc
 ------------------------
 
