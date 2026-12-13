@@ -36,6 +36,19 @@ config THESEUS_MMC_READONLY
 	  Exynos Theseus phones have an eMMC whose firmware can brick the
 	  chip on erase, and stock partitions that must never be modified.
 
+config THESEUS_MISC_AB_ONLY
+	bool "Exynos Theseus: write only the A/B metadata sector of misc"
+	depends on MMC && BLK && !MMC_WRITE && ANDROID_AB && EFI_PARTITION
+	help
+	  With MMC_WRITE off, give the MMC block driver a .write operation
+	  that accepts exactly one block: sector 4 (byte 2048) of the GPT
+	  partition named "misc", which holds Android's A/B boot control
+	  block (checked by its magic).  Every other write is refused and
+	  there is still no erase operation.  ab_select_slot() needs this
+	  write to count down boot attempts and record the chosen slot.
+
+	  This is the only write that CONFIG_THESEUS_MMC_READONLY allows.
+
 config MMC_PWRSEQ
 	bool "HW reset support for eMMC"
 	depends on PWRSEQ && DM_GPIO

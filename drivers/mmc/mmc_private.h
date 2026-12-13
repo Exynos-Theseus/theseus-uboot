@@ -25,6 +25,12 @@ ulong mmc_bread(struct blk_desc *block_dev, lbaint_t start, lbaint_t blkcnt,
 		void *dst);
 #endif
 
+#if CONFIG_IS_ENABLED(THESEUS_MISC_AB_ONLY)
+/* Exynos Theseus: the only write, see theseus_misc_write.c */
+ulong theseus_mmc_misc_bwrite(struct udevice *dev, lbaint_t start,
+			      lbaint_t blkcnt, const void *src);
+#endif
+
 #if CONFIG_IS_ENABLED(MMC_WRITE)
 
 #if CONFIG_IS_ENABLED(BLK)

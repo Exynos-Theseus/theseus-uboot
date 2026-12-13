@@ -531,6 +531,9 @@ static const struct blk_ops mmc_blk_ops = {
 #if CONFIG_IS_ENABLED(MMC_WRITE)
 	.write	= mmc_bwrite,
 	.erase	= mmc_berase,
+#elif CONFIG_IS_ENABLED(THESEUS_MISC_AB_ONLY)
+	/* Exynos Theseus: only the A/B metadata sector of misc; no .erase */
+	.write	= theseus_mmc_misc_bwrite,
 #endif
 	.select_hwpart	= mmc_select_hwpart,
 };
