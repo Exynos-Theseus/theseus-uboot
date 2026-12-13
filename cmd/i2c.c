@@ -241,7 +241,7 @@ static int i2c_report_err(int ret, enum i2c_err_op op)
  * Syntax:
  *	i2c read {i2c_chip} {devaddr}{.0, .1, .2} {len} {memaddr}
  */
-static int do_i2c_read(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_i2c_read(struct cmd_tbl *cmdtp, int flag, int argc,
 		       char *const argv[])
 {
 	uint	chip;
@@ -295,7 +295,7 @@ static int do_i2c_read(struct cmd_tbl *cmdtp, int flag, int argc,
 	return 0;
 }
 
-static int do_i2c_write(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_i2c_write(struct cmd_tbl *cmdtp, int flag, int argc,
 			char *const argv[])
 {
 	uint	chip;
@@ -585,7 +585,7 @@ static int do_i2c_md(struct cmd_tbl *cmdtp, int flag, int argc,
  * Syntax:
  *	i2c mw {i2c_chip} {addr}{.0, .1, .2} {data} [{count}]
  */
-static int do_i2c_mw(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_i2c_mw(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	uint	chip;
@@ -1837,7 +1837,7 @@ static int do_i2c_bus_speed(struct cmd_tbl *cmdtp, int flag, int argc,
  * Returns zero on success, CMD_RET_USAGE in case of misuse and negative
  * on error.
  */
-static int do_i2c_mm(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_i2c_mm(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	return mod_i2c_mem (cmdtp, 1, flag, argc, argv);
@@ -1853,7 +1853,7 @@ static int do_i2c_mm(struct cmd_tbl *cmdtp, int flag, int argc,
  * Returns zero on success, CMD_RET_USAGE in case of misuse and negative
  * on error.
  */
-static int do_i2c_nm(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_i2c_nm(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	return mod_i2c_mem (cmdtp, 0, flag, argc, argv);
@@ -1899,12 +1899,16 @@ static struct cmd_tbl cmd_i2c_sub[] = {
 #endif  /* CONFIG_I2C_EDID */
 	U_BOOT_CMD_MKENT(loop, 3, 1, do_i2c_loop, "", ""),
 	U_BOOT_CMD_MKENT(md, 3, 1, do_i2c_md, "", ""),
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	U_BOOT_CMD_MKENT(mm, 2, 1, do_i2c_mm, "", ""),
 	U_BOOT_CMD_MKENT(mw, 3, 1, do_i2c_mw, "", ""),
 	U_BOOT_CMD_MKENT(nm, 2, 1, do_i2c_nm, "", ""),
+#endif
 	U_BOOT_CMD_MKENT(probe, 0, 1, do_i2c_probe, "", ""),
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	U_BOOT_CMD_MKENT(read, 5, 1, do_i2c_read, "", ""),
 	U_BOOT_CMD_MKENT(write, 6, 0, do_i2c_write, "", ""),
+#endif
 #if CONFIG_IS_ENABLED(DM_I2C)
 	U_BOOT_CMD_MKENT(flags, 2, 1, do_i2c_flags, "", ""),
 	U_BOOT_CMD_MKENT(olen, 2, 1, do_i2c_olen, "", ""),
@@ -1960,13 +1964,17 @@ U_BOOT_LONGHELP(i2c,
 #endif  /* CONFIG_I2C_EDID */
 	"i2c loop chip address[.0, .1, .2] [# of objects] - looping read of device\n"
 	"i2c md chip address[.0, .1, .2] [# of objects] - read from I2C device\n"
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	"i2c mm chip address[.0, .1, .2] - write to I2C device (auto-incrementing)\n"
 	"i2c mw chip address[.0, .1, .2] value [count] - write to I2C device (fill)\n"
 	"i2c nm chip address[.0, .1, .2] - write to I2C device (constant address)\n"
+#endif
 	"i2c probe [address] - test for and show device(s) on the I2C bus\n"
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	"i2c read chip address[.0, .1, .2] length memaddress - read to memory\n"
 	"i2c write memaddress chip address[.0, .1, .2] length [-s] - write memory\n"
 	"          to I2C; the -s option selects bulk write in a single transaction\n"
+#endif
 #if CONFIG_IS_ENABLED(DM_I2C)
 	"i2c flags chip [flags] - set or get chip flags\n"
 	"i2c olen chip [offset_length] - set or get chip offset length\n"
