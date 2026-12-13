@@ -54,6 +54,7 @@
 	"stdin=serial\0" \
 	"stdout=serial,vidconsole\0" \
 	"stderr=serial,vidconsole\0" \
+	"theseus_fallback_label=postmarketOS\0" \
 	BOOTENV
 
 #else /* !CONFIG_THESEUS_I9100 */

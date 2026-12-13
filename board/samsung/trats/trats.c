@@ -27,6 +27,7 @@
 #include <libtizen.h>
 #include <usb.h>
 #include <usb_mass_storage.h>
+#include <autoboot.h>
 
 #include "setup.h"
 
@@ -221,6 +222,59 @@ static int pmic_init_max8997(void)
 
 	return 0;
 }
+
+#if IS_ENABLED(CONFIG_THESEUS_AUTOBOOT_POLL)
+/*
+ * Exynos Theseus (GT-I9100): Volume Down is GPX2_1, active low (the same pin
+ * as in the Linux exynos4210-i9100.dts).  Polled from the autoboot countdown
+ * every 10 ms.  The pin is only read: the GPX2 data register is read with
+ * readl(); its function (CON), pull (PUD) and drive registers are never
+ * written, so the pin keeps the state the SBL left it in.
+ *
+ * The key must first be seen released during the countdown, then held for 5
+ * consecutive samples (about 50 ms): a pin that reads "pressed" from the
+ * start (unknown pin state) never triggers, so the default entry still boots.
+ * Then pxe_label_override is set to the label in theseus_fallback_label.
+ *
+ * Holding Volume Down while powering on makes the GT-I9100's SBL enter
+ * Download mode, so the key has to be pressed once the countdown runs.
+ */
+#define THESEUS_GPX2_CON	0x11000c40
+#define THESEUS_GPX2_DAT	0x11000c44
+#define THESEUS_GPX2_PUD	0x11000c48
+#define THESEUS_VOLDOWN_BIT	BIT(1)
+
+int theseus_autoboot_poll(void)
+{
+	static int shown, released, held, done;
+	const char *label;
+
+	if (done)
+		return 1;
+	if (!shown) {
+		shown = 1;
+		printf("Theseus: GPX2 con %08x dat %02x pud %04x\n",
+		       readl(THESEUS_GPX2_CON), readl(THESEUS_GPX2_DAT) & 0xff,
+		       readl(THESEUS_GPX2_PUD) & 0xffff);
+	}
+	if (readl(THESEUS_GPX2_DAT) & THESEUS_VOLDOWN_BIT) {
+		released = 1;
+		held = 0;
+		return 0;
+	}
+	if (!released)
+		return 0;
+	if (++held < 5)
+		return 0;
+	label = env_get("theseus_fallback_label");
+	if (!label)
+		return 0;
+	env_set("pxe_label_override", label);
+	printf("Theseus: Volume Down is held: booting the known-good label %s\n", label);
+	done = 1;
+	return 1;
+}
+#endif
 
 int exynos_power_init(void)
 {
