@@ -114,19 +114,19 @@ static int do_mem_md(struct cmd_tbl *cmdtp, int flag, int argc,
 	return (rc);
 }
 
-static int do_mem_mm(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_mem_mm(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	return mod_mem (cmdtp, 1, flag, argc, argv);
 }
 
-static int do_mem_nm(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_mem_nm(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	return mod_mem (cmdtp, 0, flag, argc, argv);
 }
 
-static int do_mem_mw(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_mem_mw(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	ulong writeval;  /* 64-bit if MEM_SUPPORT_64BIT_DATA */
@@ -307,7 +307,7 @@ static int do_mem_cmp(struct cmd_tbl *cmdtp, int flag, int argc,
 	return rcode;
 }
 
-static int do_mem_cp(struct cmd_tbl *cmdtp, int flag, int argc,
+static int __maybe_unused do_mem_cp(struct cmd_tbl *cmdtp, int flag, int argc,
 		     char *const argv[])
 {
 	ulong	addr, dest, count;
@@ -1318,6 +1318,7 @@ U_BOOT_CMD(
 	"[.b, .w, .l" HELP_Q "] address [# of objects]"
 );
 
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 U_BOOT_CMD(
 	mm,	2,	1,	do_mem_mm,
 	"memory modify (auto-incrementing address)",
@@ -1341,6 +1342,7 @@ U_BOOT_CMD(
 	"memory copy",
 	"[.b, .w, .l" HELP_Q "] source target count"
 );
+#endif
 
 U_BOOT_CMD(
 	cmp,	4,	1,	do_mem_cmp,
