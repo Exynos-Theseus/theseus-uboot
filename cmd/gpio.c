@@ -132,8 +132,8 @@ static int do_gpio_status(bool all, const char *gpio_name)
 }
 #endif
 
-static int do_gpio(struct cmd_tbl *cmdtp, int flag, int argc,
-		   char *const argv[])
+static int __maybe_unused do_gpio_control(struct cmd_tbl *cmdtp, int flag,
+					  int argc, char *const argv[])
 {
 	unsigned int gpio;
 	enum gpio_cmd sub_cmd;
@@ -306,7 +306,44 @@ err:
 	return CMD_RET_FAILURE;
 }
 
+#if IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
+/*
+ * Read-only "gpio": only "gpio status" remains.  "input", "set", "clear" and
+ * "toggle" (and "read", which also switches the pin to input) change a pin's
+ * direction or level, and on a phone GPIOs drive regulator enables and reset
+ * lines.  "gpio status" only reads the pin function and data registers.
+ */
+#if !defined(CONFIG_DM_GPIO) || defined(gpio_status)
+#error "THESEUS_READONLY_CMDS: the read-only gpio command needs driver model GPIO"
+#endif
+#ifdef CONFIG_CMD_GPIO_READ
+#error "THESEUS_READONLY_CMDS: CMD_GPIO_READ switches pins to input; keep it disabled"
+#endif
+
+static int do_gpio(struct cmd_tbl *cmdtp, int flag, int argc,
+		   char *const argv[])
+{
+	bool all = false;
+
+	if (argc < 2 || strncmp(argv[1], "status", 2))
+		return CMD_RET_USAGE;
+	argc -= 2;
+	argv += 2;
+	if (argc > 0 && !strcmp(*argv, "-a")) {
+		all = true;
+		argc--;
+		argv++;
+	}
+
+	return cmd_process_error(cmdtp,
+				 do_gpio_status(all, argc > 0 ? *argv : NULL));
+}
+
 U_BOOT_CMD(gpio, 4, 0, do_gpio,
+	   "show gpio pins (read-only)",
+	   "status [-a] [<bank> | <pin>]  - show [all/claimed] GPIOs");
+#else
+U_BOOT_CMD(gpio, 4, 0, do_gpio_control,
 	   "query and control gpio pins",
 	   "<input|set|clear|toggle> <pin>\n"
 	   "    - input/set/clear/toggle the specified pin\n"
@@ -315,3 +352,4 @@ U_BOOT_CMD(gpio, 4, 0, do_gpio,
 	   "    - set environment variable 'name' to the specified pin\n"
 #endif
 	   "gpio status [-a] [<bank> | <pin>]  - show [all/claimed] GPIOs");
+#endif
