@@ -132,9 +132,16 @@ static int pmic_init_max8997(void)
 	val = max8997_reg_ldo(1100000) | DIS_LDO;	/* OFF */
 	ret |= pmic_reg_write(dev, MAX8997_REG_LDO3CTRL, val);
 
-	/* LDO4 VMIPI: 1.8V */
-	val = max8997_reg_ldo(1800000) | DIS_LDO;	/* OFF */
-	ret |= pmic_reg_write(dev, MAX8997_REG_LDO4CTRL, val);
+	/*
+	 * LDO4 VMIPI: 1.8V
+	 * Exynos Theseus: on the GT-I9100 this is the LD9040 panel's vdd3
+	 * supply.  Leave it as the SBL left it (on), so that the panel keeps
+	 * showing the SBL frame buffer that U-Boot draws its console into.
+	 */
+	if (!IS_ENABLED(CONFIG_THESEUS_I9100)) {
+		val = max8997_reg_ldo(1800000) | DIS_LDO;	/* OFF */
+		ret |= pmic_reg_write(dev, MAX8997_REG_LDO4CTRL, val);
+	}
 
 	/* LDO5 VHSIC: 1.2V */
 	val = max8997_reg_ldo(1200000) | DIS_LDO;	/* OFF */
@@ -168,9 +175,15 @@ static int pmic_init_max8997(void)
 	val = max8997_reg_ldo(1800000) | DIS_LDO;	/* OFF */
 	ret |= pmic_reg_write(dev, MAX8997_REG_LDO12CTRL, val);
 
-	/* LDO13 VCC_3.0_LCD: 3.0V */
-	val = max8997_reg_ldo(3000000) | DIS_LDO;	/* OFF */
-	ret |= pmic_reg_write(dev, MAX8997_REG_LDO13CTRL, val);
+	/*
+	 * LDO13 VCC_3.0_LCD: 3.0V
+	 * Exynos Theseus: the LD9040 panel's vci supply on the GT-I9100;
+	 * left as the SBL left it (on), see LDO4 above.
+	 */
+	if (!IS_ENABLED(CONFIG_THESEUS_I9100)) {
+		val = max8997_reg_ldo(3000000) | DIS_LDO;	/* OFF */
+		ret |= pmic_reg_write(dev, MAX8997_REG_LDO13CTRL, val);
+	}
 
 	/* LDO14 MOTOR: 3.0V */
 	val = max8997_reg_ldo(3000000) | DIS_LDO;	/* OFF */

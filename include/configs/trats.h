@@ -51,6 +51,9 @@
 	"pxefile_addr_r=0x45000000\0" \
 	"ramdisk_addr_r=0x46000000\0" \
 	"initrd_high=0x46000000\0" \
+	"stdin=serial\0" \
+	"stdout=serial,vidconsole\0" \
+	"stderr=serial,vidconsole\0" \
 	BOOTENV
 
 #else /* !CONFIG_THESEUS_I9100 */

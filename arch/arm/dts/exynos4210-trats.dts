@@ -23,6 +23,20 @@
 		i2c8 = &i2c_fg;
 	};
 
+	/*
+	 * The GT-I9100's SBL powers the LD9040 panel and leaves FIMD scanning
+	 * out this buffer (480x800, 32 bpp).  U-Boot only draws its console
+	 * into it; it does not touch the display hardware.
+	 */
+	framebuffer@5ec00000 {
+		compatible = "simple-framebuffer";
+		reg = <0x5ec00000 0x177000>;
+		width = <480>;
+		height = <800>;
+		stride = <1920>;
+		format = "x8r8g8b8";
+	};
+
 	fimd@11c00000 {
 		compatible = "samsung,exynos-fimd";
 		reg = <0x11c00000 0xa4>;
