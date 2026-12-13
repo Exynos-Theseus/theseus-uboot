@@ -555,6 +555,39 @@ config CMD_ABOOTIMG
 
 	  See doc/android/boot-image.rst for details.
 
+config THESEUS_EMMC_LAYOUT_CHECK
+	bool "theseus_emmc_check - is the eMMC laid out for Exynos Theseus?"
+	depends on MMC && BLK && EFI_PARTITION
+	help
+	  Add the theseus_emmc_check command: a read-only check that the
+	  internal eMMC has the GPT that the Exynos Theseus partition table
+	  for this phone creates, every partition by exact name, start and
+	  size.  It succeeds only then.  Otherwise it prints a warning on the
+	  console, waits a few seconds so that the warning can be read and
+	  fails, so that the boot command skips the eMMC.  It initialises the
+	  card and reads the GPT, nothing else.
+
+if THESEUS_EMMC_LAYOUT_CHECK
+
+config THESEUS_EMMC_LAYOUT_DEV
+	int "MMC device number of the internal eMMC"
+	default 0
+
+choice
+	prompt "Expected eMMC layout"
+
+config THESEUS_EMMC_LAYOUT_GT_I9100_16GB
+	bool "GT-I9100, 16 GB: physical A/B"
+	help
+	  The 16 GB Galaxy S II after flashing the Exynos Theseus PIT: the
+	  stock partitions up to MODEM unchanged, then boot_a, boot_b,
+	  vendor_boot_a, vendor_boot_b, misc, metadata, super (4 GiB) and
+	  userdata (the rest).
+
+endchoice
+
+endif
+
 config CMD_CEDIT
 	bool "cedit - Configuration editor"
 	depends on CEDIT
