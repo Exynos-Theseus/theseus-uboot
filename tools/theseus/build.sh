@@ -40,7 +40,9 @@ DOCKER=${DOCKER:-docker}
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-1794572882}
 
 sha256() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi; }
-TAG=theseus-uboot-build:$(sha256 < "$REPO/tools/theseus/Dockerfile" | cut -c1-12)
+# The image is named after the Dockerfile's instructions; comments do not
+# change the image and are left out.
+TAG=theseus-uboot-build:$(grep -v '^[[:space:]]*#' "$REPO/tools/theseus/Dockerfile" | sha256 | cut -c1-12)
 if ! "$DOCKER" image inspect "$TAG" >/dev/null 2>&1; then
 	"$DOCKER" build --platform linux/arm64 -t "$TAG" -f "$REPO/tools/theseus/Dockerfile" "$REPO/tools/theseus"
 fi
