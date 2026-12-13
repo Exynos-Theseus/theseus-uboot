@@ -4,3 +4,4 @@
 # Heungjun Kim <riverful.kim@samsung.com>
 
 obj-y	+= trats.o
+obj-$(CONFIG_THESEUS_SBL_PARAMS)	+= ../common/theseus_sbl.o

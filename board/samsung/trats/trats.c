@@ -28,6 +28,8 @@
 #include <usb.h>
 #include <usb_mass_storage.h>
 #include <autoboot.h>
+#include <fdt_support.h>
+#include <linux/libfdt.h>
 
 #include "setup.h"
 
@@ -329,10 +331,125 @@ static void check_hw_revision(void)
 	board_rev |= hwrev;
 }
 
+#if IS_ENABLED(CONFIG_THESEUS_SBL_PARAMS)
+/*
+ * Exynos Theseus (GT-I9100): record what the SBL hands over, read-only.
+ *
+ * The SBL decides recovery and charger boots before U-Boot runs and tells the
+ * next stage through its boot parameters (the stock kernel's init reads
+ * "bootmode" from the command line).  This records them without acting on
+ * them: save_boot_params (board/samsung/common/theseus_sbl.S) keeps r0-r3,
+ * theseus_sbl_capture() copies the ATAG list r2 points to and reads the PMU's
+ * reset status and INFORM0-7, and ft_board_setup() adds all of it to /chosen
+ * in the DTB handed to Linux.
+ *
+ * The ATAG list must lie in DRAM below U-Boot's load address (CONFIG_TEXT_BASE):
+ * nothing loads there (the early stack is at CONFIG_CUSTOM_SYS_INIT_SP_ADDR,
+ * images go to the *_addr_r addresses).  Only that window is read, at most
+ * THESEUS_ATAG_MAX bytes, and only up to the terminating zero-size tag.
+ */
+#define THESEUS_ATAG_CORE	0x54410001
+#define THESEUS_ATAG_LOW	0x40000000
+#define THESEUS_ATAG_HIGH	CONFIG_TEXT_BASE
+#define THESEUS_ATAG_MAX	4096
+
+/* theseus,sbl-atags-status */
+#define THESEUS_ATAGS_COMPLETE	0
+#define THESEUS_ATAGS_NOT_SAVED	1	/* save_boot_params did not run */
+#define THESEUS_ATAGS_BAD_PTR	2	/* r2 outside the window or unaligned */
+#define THESEUS_ATAGS_NO_CORE	3	/* r2 does not start with ATAG_CORE */
+#define THESEUS_ATAGS_TRUNCATED	4	/* bad tag size or longer than the window */
+
+extern u32 theseus_sbl_regs[5];		/* r0, r1, r2, r3, marker */
+static u8 theseus_atags[THESEUS_ATAG_MAX] __aligned(4);
+static u32 theseus_atags_len;
+static u32 theseus_atags_status = THESEUS_ATAGS_NOT_SAVED;
+static u32 theseus_rst_stat;
+static u32 theseus_inform[8];
+
+static void theseus_sbl_capture(void)
+{
+	struct exynos4_power *pmu =
+		(struct exynos4_power *)samsung_get_base_power();
+	const u32 *p;
+	u32 base, off = 0, size;
+
+	theseus_rst_stat = readl(&pmu->rst_stat);
+	theseus_inform[0] = readl(&pmu->inform0);
+	theseus_inform[1] = readl(&pmu->inform1);
+	theseus_inform[2] = readl(&pmu->inform2);
+	theseus_inform[3] = readl(&pmu->inform3);
+	theseus_inform[4] = readl(&pmu->inform4);
+	theseus_inform[5] = readl(&pmu->inform5);
+	theseus_inform[6] = readl(&pmu->inform6);
+	theseus_inform[7] = readl(&pmu->inform7);
+
+	if (!theseus_sbl_regs[4])
+		return;
+	base = theseus_sbl_regs[2];
+	if (base < THESEUS_ATAG_LOW || base > THESEUS_ATAG_HIGH - 8 || (base & 3)) {
+		theseus_atags_status = THESEUS_ATAGS_BAD_PTR;
+		return;
+	}
+	p = (const u32 *)(uintptr_t)base;
+	if (p[1] != THESEUS_ATAG_CORE) {
+		theseus_atags_status = THESEUS_ATAGS_NO_CORE;
+		return;
+	}
+	theseus_atags_status = THESEUS_ATAGS_TRUNCATED;
+	while (off + 8 <= THESEUS_ATAG_MAX && base + off + 8 <= THESEUS_ATAG_HIGH) {
+		size = p[off / 4];
+		if (!size) {
+			off += 8;	/* the terminating tag, kept */
+			theseus_atags_status = THESEUS_ATAGS_COMPLETE;
+			break;
+		}
+		if (size < 2 || size > THESEUS_ATAG_MAX / 4 ||
+		    off + size * 4 > THESEUS_ATAG_MAX ||
+		    base + off + size * 4 > THESEUS_ATAG_HIGH)
+			break;
+		off += size * 4;
+	}
+	if (off > THESEUS_ATAG_MAX)
+		off = THESEUS_ATAG_MAX;
+	memcpy(theseus_atags, p, off);
+	theseus_atags_len = off;
+}
+
+/* Never fails the boot: a property that does not fit is just left out. */
+int ft_board_setup(void *blob, struct bd_info *bd)
+{
+	fdt32_t v[8];
+	int node, i;
+
+	node = fdt_find_or_add_subnode(blob, 0, "chosen");
+	if (node < 0)
+		return 0;
+	for (i = 0; i < 4; i++)
+		v[i] = cpu_to_fdt32(theseus_sbl_regs[i]);
+	fdt_setprop(blob, node, "theseus,sbl-regs", v, 4 * sizeof(fdt32_t));
+	fdt_setprop_u32(blob, node, "theseus,sbl-atags-status", theseus_atags_status);
+	if (theseus_atags_len)
+		fdt_setprop(blob, node, "theseus,sbl-atags", theseus_atags,
+			    theseus_atags_len);
+	fdt_setprop_u32(blob, node, "theseus,rst-stat", theseus_rst_stat);
+	for (i = 0; i < 8; i++)
+		v[i] = cpu_to_fdt32(theseus_inform[i]);
+	fdt_setprop(blob, node, "theseus,inform", v, sizeof(v));
+	return 0;
+}
+#endif
+
 void exynos_init(void)
 {
 	check_hw_revision();
 	printf("HW Revision:\t0x%x\n", board_rev);
+#if IS_ENABLED(CONFIG_THESEUS_SBL_PARAMS)
+	theseus_sbl_capture();
+	printf("Theseus: SBL r1 %08x r2 %08x, ATAGs %u bytes (status %u), RST_STAT %08x\n",
+	       theseus_sbl_regs[1], theseus_sbl_regs[2], theseus_atags_len,
+	       theseus_atags_status, theseus_rst_stat);
+#endif
 }
 
 #ifdef CONFIG_USB_GADGET
