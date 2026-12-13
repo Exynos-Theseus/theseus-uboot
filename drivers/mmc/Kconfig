@@ -19,6 +19,23 @@ config MMC_WRITE
 	help
 	  Enable write access to MMC and SD Cards
 
+config THESEUS_MMC_READONLY
+	bool "Exynos Theseus: refuse every write path to MMC/SD storage"
+	depends on MMC
+	help
+	  Fail the build if any option is enabled that lets U-Boot write to,
+	  erase or repartition an MMC or SD card, or keep state on one: MMC
+	  write support (and with it "mmc write", "mmc erase" and "mmc
+	  swrite"), hardware partitioning, RPMB, an environment stored on
+	  MMC, FAT or ext4, "env save"/"env erase", "gpt", ext4 and FAT write
+	  support, DFU to MMC, the EFI loader (it stores its variables on the
+	  ESP), the VBE boot method, USB mass storage and fastboot flashing.
+
+	  The only write that may remain is CONFIG_THESEUS_MISC_AB_ONLY.
+
+	  Exynos Theseus phones have an eMMC whose firmware can brick the
+	  chip on erase, and stock partitions that must never be modified.
+
 config MMC_PWRSEQ
 	bool "HW reset support for eMMC"
 	depends on PWRSEQ && DM_GPIO
