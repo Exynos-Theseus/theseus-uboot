@@ -21,4 +21,9 @@ void set_board_type(void);
 void set_board_revision(void);
 const char *get_board_type(void);
 
+#ifdef CONFIG_THESEUS_SBL_BOOTCODE_CLEAR
+/* clear the SBL's eMMC erase codes from RAM; provided by the board */
+void theseus_sbl_bootcode_clear(void);
+#endif
+
 #endif /* __SAMSUNG_MISC_COMMON_H__ */

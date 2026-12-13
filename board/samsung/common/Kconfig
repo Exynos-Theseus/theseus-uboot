@@ -17,3 +17,20 @@ config THESEUS_SBL_PARAMS
 	  ft_board_setup().  Nothing outside U-Boot's own memory and the
 	  in-RAM device tree is written.  The board code provides
 	  ft_board_setup().
+
+config THESEUS_SBL_BOOTCODE_CLEAR
+	bool "Exynos Theseus: never leave the SBL's erase codes in RAM"
+	depends on ARCH_EXYNOS4
+	help
+	  The GT-I9100's SBL reads the word at physical address 0x40000000
+	  (the start of DRAM, kept across a warm reset) every time it starts.
+	  If it holds 0x66262562 or 0x66262563, the SBL erases the first
+	  4 MiB of the eMMC (the PIT and the GPT) and, for 0x66262562,
+	  rewrites the boot loaders: a phone that no longer boots.  U-Boot
+	  never stores either value there, but an image it loaded could.
+
+	  Just before U-Boot hands over to an OS and before it resets the
+	  board, clear that word if, and only if, it holds one of the two
+	  codes.  The board provides theseus_sbl_bootcode_clear() and calls it
+	  from board_quiesce_devices(); reset_misc() calls it before a reset.
+	  RAM only.

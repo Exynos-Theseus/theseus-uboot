@@ -276,6 +276,10 @@ void reset_misc(void)
 	struct gpio_desc gpio = {};
 	int node;
 
+#if IS_ENABLED(CONFIG_THESEUS_SBL_BOOTCODE_CLEAR)
+	/* do_reset(): the SBL runs next and reads the start of DRAM */
+	theseus_sbl_bootcode_clear();
+#endif
 	node = fdt_node_offset_by_compatible(gd->fdt_blob, 0,
 			"samsung,emmc-reset");
 	if (node < 0)
