@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * Exynos Theseus: U-Boot device tree for the Samsung Galaxy Note II (GT-N7100, t03g), Exynos 4412
+ *
+ * Copyright (C) 2026 Wilson Ying <wilson@exynos-theseus.org>
+ *
+ * U-Boot runs as the "kernel" of a boot image v0 that Samsung's sboot loads at 0x40008000, so
+ * sboot has already brought up the clocks, DRAM, the PMICs and the display.  This tree only
+ * describes what U-Boot itself uses: the console UART, the GPIO banks and the microSD slot.
+ *
+ * The internal eMMC (dw_mmc, mshc_0 at 0x12550000) is deliberately absent: it is a VTU00M with
+ * PRV 0xf1, sboot does not apply Samsung's firmware workaround, and U-Boot must never talk to it.
+ * exynos4.dtsi keeps the node disabled; nothing here enables it, and tools/theseus/ checks the
+ * built DTB.
+ */
+
+/dts-v1/;
+#include "exynos4412.dtsi"
+
+/ {
+	model = "Samsung Galaxy Note II (GT-N7100), Exynos Theseus U-Boot";
+	compatible = "samsung,n710x", "samsung,midas", "samsung,exynos4412", "samsung,exynos4";
+
+	aliases {
+		serial0 = "/serial@13800000";
+		console = "/serial@13820000";
+		/* the microSD slot is mmc1, as on the GT-I9100; there is no mmc0 */
+		mmc1 = &sdhci2;
+	};
+};
+
+/* microSD slot: 4-bit; card detect GPX3(4), active low (exynos4412-midas.dtsi) */
+&sdhci2 {
+	bus-width = <4>;
+	cd-gpios = <&gpx3 4 1>;
+	status = "okay";
+};

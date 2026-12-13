@@ -21,6 +21,32 @@
 #define PHYS_SDRAM_1			CFG_SYS_SDRAM_BASE
 #define SDRAM_BANK_SIZE			(256 << 20)	/* 256 MB */
 
+#ifdef CONFIG_THESEUS_T03G
+/*
+ * Exynos Theseus (Galaxy Note II, GT-N7100): boot only from the microSD card
+ * (mmc1) and keep a minimal default environment.
+ *
+ * The Tizen/Trats2 environment carried variables that write to the internal
+ * eMMC (a GPT layout for "gpt write", DFU targets, "updatebackup" writing a
+ * boot partition, "spl_export" using ext4write, ...).  The GT-N7100's eMMC is
+ * a VTU00M with PRV 0xf1 that Samsung's sboot never patches, and its stock
+ * partitions must never be modified; this U-Boot does not even describe the
+ * eMMC host in its device tree.  Only what booting an extlinux.conf from the
+ * microSD card needs is kept: load addresses and the distro boot environment.
+ */
+#define BOOT_TARGET_DEVICES(func) \
+	func(MMC, mmc, 1)
+#include <config_distro_bootcmd.h>
+
+#define CFG_EXTRA_ENV_SETTINGS \
+	"kernel_addr_r=0x42000000\0" \
+	"fdt_addr_r=0x44000000\0" \
+	"scriptaddr=0x43000000\0" \
+	"pxefile_addr_r=0x45000000\0" \
+	"ramdisk_addr_r=0x46000000\0" \
+	BOOTENV
+
+#else /* !CONFIG_THESEUS_T03G */
 /* Tizen - partitions definitions */
 #define PARTS_CSA		"csa-mmc"
 #define PARTS_BOOT		"boot"
@@ -112,6 +138,8 @@
 		   "setenv spl_addr_tmp;\0" \
 	ENV_ITB \
 	"fdtaddr=40800000\0" \
+
+#endif /* CONFIG_THESEUS_T03G */
 
 /* GPT */
 

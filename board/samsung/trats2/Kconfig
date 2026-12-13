@@ -9,4 +9,15 @@ config SYS_VENDOR
 config SYS_CONFIG_NAME
 	default "trats2"
 
+config THESEUS_T03G
+	bool "Exynos Theseus: Galaxy Note II (GT-N7100) chain-loaded by sboot"
+	help
+	  Build the Trats2 board as the Exynos Theseus U-Boot for the Samsung
+	  Galaxy Note II (GT-N7100).  Samsung's sboot loads it as the kernel of
+	  a boot image v0 at 0x40008000 after bringing up the clocks, DRAM, the
+	  PMICs and the display, so the board code does not touch the PMU's
+	  INFORM registers (sboot keeps its reboot reason there), the GPIO pull
+	  settings or the PMICs, and the default environment only boots from
+	  the microSD card.
+
 endif

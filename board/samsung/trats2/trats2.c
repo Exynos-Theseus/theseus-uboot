@@ -101,7 +101,12 @@ static void board_external_gpio_init(void)
 
 int exynos_early_init_f(void)
 {
-	board_external_gpio_init();
+	/*
+	 * Exynos Theseus (GT-N7100): sboot has configured the pins; leave its
+	 * pull settings alone.
+	 */
+	if (!IS_ENABLED(CONFIG_THESEUS_T03G))
+		board_external_gpio_init();
 
 	return 0;
 }
@@ -110,6 +115,15 @@ void exynos_init(void)
 {
 	struct exynos4_power *pwr =
 		(struct exynos4_power *)samsung_get_base_power();
+
+	/*
+	 * Exynos Theseus (GT-N7100): no GPIO set-up and no PMU writes.  The
+	 * board revision pins are not needed, and sboot reads its reboot reason
+	 * (Download mode, recovery, ...) from INFORM registers, which must keep
+	 * what the stock software wrote there.
+	 */
+	if (IS_ENABLED(CONFIG_THESEUS_T03G))
+		return;
 
 	check_hw_revision();
 	printf("HW Revision:\t0x%04x\n", board_rev);
