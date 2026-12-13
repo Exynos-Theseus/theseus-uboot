@@ -13,6 +13,7 @@
 #include <avb_verify.h>
 #endif
 #include <bcb.h>
+#include <theseus_bootmode.h>
 #include <blk.h>
 #include <bootflow.h>
 #include <bootm.h>
@@ -239,13 +240,26 @@ static int android_read_bootflow(struct udevice *dev, struct bootflow *bflow)
 	if (!priv)
 		return log_msg_ret("buf", -ENOMEM);
 
-	if (!strcmp("bootonce-bootloader", command)) {
+	if (CONFIG_IS_ENABLED(THESEUS_ANDROID_BOOT_MODES) &&
+	    !strcmp("bootonce-bootloader", command)) {
+		/*
+		 * Exynos Theseus: U-Boot has no fastboot and must not clear the
+		 * BCB (that would be a write outside the A/B metadata).  Boot
+		 * recovery instead, which offers fastbootd and clears the BCB
+		 * itself when it reboots.
+		 */
+		priv->boot_mode = ANDROID_BOOT_MODE_RECOVERY;
+		bflow->os_name = strdup("Android (recovery)");
+	} else if (!strcmp("bootonce-bootloader", command)) {
 		priv->boot_mode = ANDROID_BOOT_MODE_BOOTLOADER;
 		bflow->os_name = strdup("Android (bootloader)");
 	} else if (!strcmp("boot-fastboot", command)) {
 		priv->boot_mode = ANDROID_BOOT_MODE_RECOVERY;
 		bflow->os_name = strdup("Android (fastbootd)");
-	} else if (!strcmp("boot-recovery", command)) {
+	} else if (!strcmp("boot-recovery", command) ||
+		   (CONFIG_IS_ENABLED(THESEUS_ANDROID_BOOT_MODES) &&
+		    theseus_sbl_recovery())) {
+		/* Exynos Theseus: also SBL's recovery key combo (bootmode=2) */
 		priv->boot_mode = ANDROID_BOOT_MODE_RECOVERY;
 		bflow->os_name = strdup("Android (recovery)");
 	} else {
@@ -311,6 +325,20 @@ static int android_read_bootflow(struct udevice *dev, struct bootflow *bflow)
 					       "1", false);
 		if (ret < 0) {
 			log_debug("normal_boot %d", ret);
+			goto free_priv;
+		}
+	}
+
+	/*
+	 * Exynos Theseus: SBL powered the phone on because a charger was
+	 * plugged in.  Android's init then runs the charger UI.
+	 */
+	if (CONFIG_IS_ENABLED(THESEUS_ANDROID_BOOT_MODES) &&
+	    priv->boot_mode == ANDROID_BOOT_MODE_NORMAL && theseus_sbl_charger()) {
+		ret = bootflow_cmdline_set_arg(bflow, "androidboot.mode",
+					       "charger", false);
+		if (ret < 0) {
+			log_debug("charger %d", ret);
 			goto free_priv;
 		}
 	}

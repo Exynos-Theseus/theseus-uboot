@@ -573,6 +573,21 @@ config BOOTMETH_ANDROID
 	  Note that only MMC bootdevs are supported at present. This is caused
 	  by AVB being limited to MMC devices only.
 
+config THESEUS_ANDROID_BOOT_MODES
+	bool "Exynos Theseus: follow the boot modes Samsung's boot loader asks for"
+	depends on BOOTMETH_ANDROID && THESEUS_SBL_PARAMS
+	help
+	  Let bootmeth_android follow what Samsung's boot loader asks for, as
+	  the board decides it from the parameters it recorded
+	  (CONFIG_THESEUS_SBL_PARAMS): when theseus_sbl_recovery() is true
+	  (the recovery key combo) recovery boots, and when
+	  theseus_sbl_charger() is true (a power-on by the charger) a normal
+	  boot gets androidboot.mode=charger.  "bootonce-bootloader" in the
+	  BCB boots recovery instead of fastboot, without clearing the BCB,
+	  since this U-Boot has no fastboot and must not write the BCB.
+	  Decided in RAM only; nothing is written.  The board provides both
+	  functions.
+
 config BOOTMETH_CROS
 	bool "Bootdev support for Chromium OS"
 	depends on X86 || ARM || SANDBOX
