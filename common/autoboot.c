@@ -229,6 +229,12 @@ static int passwd_abort_sha256(uint64_t etime)
 	return abort;
 }
 
+/* CONFIG_THESEUS_AUTOBOOT_POLL: the board overrides this */
+__weak int theseus_autoboot_poll(void)
+{
+	return 0;
+}
+
 /**
  * passwd_abort_key() - check for a key sequence to aborted booting
  *
@@ -309,6 +315,9 @@ static int passwd_abort_key(uint64_t etime)
 				abort = 1;
 			}
 		}
+		if (IS_ENABLED(CONFIG_THESEUS_AUTOBOOT_POLL) && !abort &&
+		    theseus_autoboot_poll())
+			break;
 		udelay(10000);
 	} while (!abort && get_ticks() <= etime);
 

@@ -1671,6 +1671,17 @@ config AUTOBOOT_KEYED_CTRLC
 	  Setting this variable	provides an escape sequence from the
 	  limited "password" strings.
 
+config THESEUS_AUTOBOOT_POLL
+	bool "Exynos Theseus: let the board end the autoboot countdown"
+	depends on AUTOBOOT_KEYED && !AUTOBOOT_ENCRYPTION
+	help
+	  While the keyed autoboot countdown waits for the stop string, call
+	  the board's theseus_autoboot_poll() every 10 ms.  When it returns
+	  non-zero the countdown ends and the boot command runs at once; this
+	  neither stops autoboot nor gives a shell.  A board can use it to read
+	  a key and choose a different boot entry, for example by setting an
+	  environment variable the boot command looks at.
+
 config AUTOBOOT_NEVER_TIMEOUT
 	bool "Make the password entry never time-out"
 	depends on AUTOBOOT_ENCRYPTION && CRYPT_PW

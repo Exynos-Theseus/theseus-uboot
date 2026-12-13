@@ -48,6 +48,16 @@ static inline bool autoboot_set_keyed(bool autoboot_keyed)
 
 #endif
 
+/**
+ * theseus_autoboot_poll() - let the board end the autoboot countdown
+ *
+ * With CONFIG_THESEUS_AUTOBOOT_POLL, called every 10 ms while the keyed
+ * autoboot countdown waits for the stop string.
+ *
+ * Return: non-zero to end the countdown and boot now, 0 to keep waiting
+ */
+int theseus_autoboot_poll(void);
+
 #ifdef CONFIG_AUTOBOOT
 /**
  * bootdelay_process() - process the bootd delay
