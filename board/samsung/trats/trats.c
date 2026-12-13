@@ -30,6 +30,10 @@
 #include <autoboot.h>
 #include <fdt_support.h>
 #include <linux/libfdt.h>
+#include <bootm.h>
+#include <cpu_func.h>
+#include <asm/cache.h>
+#include <samsung/misc.h>
 
 #include "setup.h"
 
@@ -736,3 +740,39 @@ int mipi_power(void)
 	}
 	return 0;
 }
+
+#if IS_ENABLED(CONFIG_THESEUS_SBL_BOOTCODE_CLEAR)
+/*
+ * Exynos Theseus: the SBL's "booting code".  The GT-I9100's SBL reads the word
+ * at the start of DRAM whenever it starts, on a cold or a warm reset;
+ * 0x66262562 or 0x66262563 there make it erase the eMMC's first 4 MiB (PIT
+ * and GPT).  The SBL itself never leaves either value behind, and U-Boot
+ * never stores one; this only makes sure that no image U-Boot loaded can
+ * leave one there for the next reset.  A read, a compare and at most one
+ * 32-bit write of 0 to RAM; the cache line is flushed so that the 0 is in
+ * DRAM before a reset.
+ */
+#define THESEUS_SBL_BOOTCODE_ADDR	0x40000000
+#define THESEUS_SBL_BOOTCODE_ERASE	0x66262562
+#define THESEUS_SBL_BOOTCODE_ERASE_ONLY	0x66262563
+
+void theseus_sbl_bootcode_clear(void)
+{
+	u32 v = readl(THESEUS_SBL_BOOTCODE_ADDR);
+
+	if (v != THESEUS_SBL_BOOTCODE_ERASE &&
+	    v != THESEUS_SBL_BOOTCODE_ERASE_ONLY)
+		return;
+	writel(0, THESEUS_SBL_BOOTCODE_ADDR);
+	flush_dcache_range(THESEUS_SBL_BOOTCODE_ADDR,
+			   THESEUS_SBL_BOOTCODE_ADDR + ARCH_DMA_MINALIGN);
+	printf("Theseus: cleared the SBL erase code at 0x%08x\n",
+	       THESEUS_SBL_BOOTCODE_ADDR);
+}
+
+/* bootm_final(), right before the jump to Linux (bootm, bootz, bootflow) */
+void board_quiesce_devices(void)
+{
+	theseus_sbl_bootcode_clear();
+}
+#endif
