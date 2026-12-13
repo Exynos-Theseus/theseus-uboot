@@ -1122,8 +1122,8 @@ static int do_mmc_bkops_enable(struct cmd_tbl *cmdtp, int flag,
 }
 #endif
 
-static int do_mmc_boot_wp(struct cmd_tbl *cmdtp, int flag,
-			  int argc, char * const argv[])
+static int __maybe_unused do_mmc_boot_wp(struct cmd_tbl *cmdtp, int flag,
+					 int argc, char * const argv[])
 {
 	int err;
 	struct mmc *mmc;
@@ -1240,7 +1240,10 @@ static int do_mmc_reg(struct cmd_tbl *cmdtp, int flag,
 static struct cmd_tbl cmd_mmc[] = {
 	U_BOOT_CMD_MKENT(info, 1, 0, do_mmcinfo, "", ""),
 	U_BOOT_CMD_MKENT(read, 4, 1, do_mmc_read, "", ""),
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
+	/* writes EXT_CSD BOOT_WP: a permanent change to the card's state */
 	U_BOOT_CMD_MKENT(wp, 2, 0, do_mmc_boot_wp, "", ""),
+#endif
 #if CONFIG_IS_ENABLED(MMC_WRITE)
 	U_BOOT_CMD_MKENT(write, 4, 0, do_mmc_write, "", ""),
 	U_BOOT_CMD_MKENT(erase, 3, 0, do_mmc_erase, "", ""),
@@ -1319,11 +1322,13 @@ U_BOOT_CMD(
 	"    [MMC_LEGACY, MMC_HS, SD_HS, MMC_HS_52, MMC_DDR_52, UHS_SDR12, UHS_SDR25,\n"
 	"    UHS_SDR50, UHS_DDR50, UHS_SDR104, MMC_HS_200, MMC_HS_400, MMC_HS_400_ES]\n"
 	"mmc list - lists available devices\n"
+#if !IS_ENABLED(CONFIG_THESEUS_READONLY_CMDS)
 	"mmc wp [PART] - power on write protect boot partitions\n"
 	"  arguments:\n"
 	"   PART - [0|1]\n"
 	"       : 0 - first boot partition, 1 - second boot partition\n"
 	"         if not assigned, write protect all boot partitions\n"
+#endif
 #if CONFIG_IS_ENABLED(MMC_HW_PARTITIONING)
 	"mmc hwpartition <USER> <GP> <MODE> - does hardware partitioning\n"
 	"  arguments (sizes in 512-byte blocks):\n"

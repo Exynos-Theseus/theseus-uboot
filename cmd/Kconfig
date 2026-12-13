@@ -117,6 +117,22 @@ config SYS_XTRACE
 config BUILD_BIN2C
 	bool
 
+config THESEUS_READONLY_CMDS
+	bool "Exynos Theseus: read-only shell commands"
+	help
+	  Keep the shell, but remove the commands and subcommands that change
+	  the state of storage devices, memory, I2C devices, PMIC registers or
+	  GPIO pins and that cannot be switched off one by one in Kconfig:
+	  "mmc wp", "mm", "nm", "mw", "cp", the write subcommands of "i2c",
+	  "pmic write" and every "gpio" subcommand except "status".
+
+	  The build fails if this is combined with a command that loads data
+	  into, or writes results to, arbitrary memory (loadb, loadx, loady,
+	  loads, random, crc32).
+
+	  Exynos Theseus uses this to keep its boot loader from changing the
+	  phone's state from the shell.
+
 comment "Commands"
 
 menu "Info commands"
