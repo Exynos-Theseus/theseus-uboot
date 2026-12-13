@@ -416,6 +416,58 @@ static void theseus_sbl_capture(void)
 	theseus_atags_len = off;
 }
 
+#if CONFIG_IS_ENABLED(THESEUS_ANDROID_BOOT_MODES)
+#include <theseus_bootmode.h>
+
+#define THESEUS_ATAG_CMDLINE	0x54410009
+#define THESEUS_RST_SWRESET	BIT(29)
+
+/*
+ * Measured on the GT-I9100: the recovery key combo (Volume Up + Home + Power)
+ * adds "bootmode=2" to the ATAG command line; RST_STAT is 0x20000000
+ * (SWRESET) after Linux reboots and 0x00010000 after a power-key or charger
+ * power-on; INFORM2 is 1 whenever a charger is attached, warm reboots
+ * included.  So a charger boot is INFORM2 == 1 without SWRESET.
+ */
+bool theseus_sbl_recovery(void)
+{
+	const char *c, *end, *tok = "bootmode=2";
+	const size_t n = 10;		/* strlen("bootmode=2") */
+	u32 off = 0, size, tag;
+
+	if (theseus_atags_status != THESEUS_ATAGS_COMPLETE)
+		return false;
+	while (off + 8 <= theseus_atags_len) {
+		size = *(const u32 *)(theseus_atags + off);
+		tag = *(const u32 *)(theseus_atags + off + 4);
+		if (size < 2 || off + size * 4 > theseus_atags_len)
+			return false;
+		if (tag == THESEUS_ATAG_CMDLINE)
+			break;
+		off += size * 4;
+	}
+	if (off + 8 > theseus_atags_len)
+		return false;
+	c = (const char *)theseus_atags + off + 8;
+	end = c + (size - 2) * 4;
+	for (; c + n <= end && *c; c++) {
+		if (c != (const char *)theseus_atags + off + 8 && c[-1] != ' ')
+			continue;
+		if (memcmp(c, tok, n))
+			continue;
+		if (c + n == end || c[n] == ' ' || c[n] == '\0')
+			return true;
+	}
+	return false;
+}
+
+bool theseus_sbl_charger(void)
+{
+	return !(theseus_rst_stat & THESEUS_RST_SWRESET) &&
+	       theseus_inform[2] == 1;
+}
+#endif
+
 /* Never fails the boot: a property that does not fit is just left out. */
 int ft_board_setup(void *blob, struct bd_info *bd)
 {
@@ -449,6 +501,12 @@ void exynos_init(void)
 	printf("Theseus: SBL r1 %08x r2 %08x, ATAGs %u bytes (status %u), RST_STAT %08x\n",
 	       theseus_sbl_regs[1], theseus_sbl_regs[2], theseus_atags_len,
 	       theseus_atags_status, theseus_rst_stat);
+#if CONFIG_IS_ENABLED(THESEUS_ANDROID_BOOT_MODES)
+	if (theseus_sbl_recovery())
+		printf("Theseus: SBL asks for recovery (bootmode=2)\n");
+	else if (theseus_sbl_charger())
+		printf("Theseus: charger power-on (INFORM2=1, no SWRESET)\n");
+#endif
 #endif
 }
 
