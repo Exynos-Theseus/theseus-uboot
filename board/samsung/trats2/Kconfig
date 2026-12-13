@@ -11,6 +11,7 @@ config SYS_CONFIG_NAME
 
 config THESEUS_T03G
 	bool "Exynos Theseus: Galaxy Note II (GT-N7100) chain-loaded by sboot"
+	select THESEUS_SBL_PARAMS
 	help
 	  Build the Trats2 board as the Exynos Theseus U-Boot for the Samsung
 	  Galaxy Note II (GT-N7100).  Samsung's sboot loads it as the kernel of

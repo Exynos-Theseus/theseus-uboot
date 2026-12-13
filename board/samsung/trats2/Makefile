@@ -4,3 +4,5 @@
 # Sanghee Kim <sh0130.kim@samsung.com>
 
 obj-y	:= trats2.o
+obj-$(CONFIG_THESEUS_SBL_PARAMS)	+= ../common/theseus_sbl.o
+obj-$(CONFIG_THESEUS_T03G)	+= theseus_t03g.o

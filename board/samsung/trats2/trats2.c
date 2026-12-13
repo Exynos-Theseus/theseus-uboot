@@ -25,6 +25,10 @@
 
 static unsigned int board_rev = -1;
 
+/* Exynos Theseus (GT-N7100): theseus_t03g.c */
+void theseus_t03g_early(void);
+void theseus_mark(unsigned int n);
+
 static inline u32 get_model_rev(void);
 
 static void check_hw_revision(void)
@@ -107,6 +111,8 @@ int exynos_early_init_f(void)
 	 */
 	if (!IS_ENABLED(CONFIG_THESEUS_T03G))
 		board_external_gpio_init();
+	else
+		theseus_t03g_early();	/* reads sboot's ATAGs; paints bar 0 */
 
 	return 0;
 }
@@ -122,8 +128,10 @@ void exynos_init(void)
 	 * (Download mode, recovery, ...) from INFORM registers, which must keep
 	 * what the stock software wrote there.
 	 */
-	if (IS_ENABLED(CONFIG_THESEUS_T03G))
+	if (IS_ENABLED(CONFIG_THESEUS_T03G)) {
+		theseus_mark(1);
 		return;
+	}
 
 	check_hw_revision();
 	printf("HW Revision:\t0x%04x\n", board_rev);
